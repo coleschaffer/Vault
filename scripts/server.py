@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 app = Flask(__name__)
 CORS(app)
 
-GEMINI_API_KEY = 'AIzaSyCu47TAZqfXJwHSEq_dm1n84CRpbKFAwL8'
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
 GEMINI_MODEL = 'gemini-3-flash-preview'
 
 def extract_tweet_id(url):

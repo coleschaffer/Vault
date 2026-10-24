@@ -3,7 +3,7 @@ import { useImages } from '../hooks/useData';
 import { API_BASE } from '../config';
 import ImageCard from './ImageCard';
 
-const GEMINI_API_KEY = 'AIzaSyCu47TAZqfXJwHSEq_dm1n84CRpbKFAwL8';
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_MODEL = 'gemini-2.0-flash';
 
 export default function ImageVault() {
@@ -144,6 +144,10 @@ export default function ImageVault() {
   // Generate modified prompt using Gemini
   const generateModifiedPrompt = async () => {
     if (!changeRequest.trim() || !selectedImage) return;
+    if (!GEMINI_API_KEY) {
+      setModifiedPrompt('Error: VITE_GEMINI_API_KEY is not set');
+      return;
+    }
 
     console.log('[ModifyPrompt] Starting...');
     console.log('[ModifyPrompt] Change request:', changeRequest);
