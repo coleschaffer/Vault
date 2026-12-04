@@ -1,196 +1,143 @@
-# Vault
+# Vault — AI-Powered Video Ad Swipe File & Creative Breakdown Tool
 
-![React](https://img.shields.io/badge/React-19-blue)
-![Vite](https://img.shields.io/badge/Vite-7-646cff)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-f38020)
-![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Whisper + Gemini](https://img.shields.io/badge/AI-Whisper%20%2B%20Gemini%202.0-8E75B2?style=flat-square)](https://ai.google.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](#license)
 
-A personal advertising swipe file for collecting, organizing, and analyzing successful video ads.
+> **Paste any X.com video ad URL → automatically download, transcribe with OpenAI Whisper, and generate a structured shot-by-shot direct-response breakdown with Google Gemini.**
 
-## Overview
+**Vault (Ad Vault)** is a personal advertising swipe file and creative research workspace built for DTC marketers, media buyers, copywriters, and founders. Alongside video ad breakdowns, it includes an **Image Vault** for saving AI-generated creative with reusable prompts and a **Tweet Vault** for curating high-signal threads and hooks.
 
-Ad Vault is a comprehensive tool for marketers, entrepreneurs, and creators to study winning ad campaigns. Paste an X.com video URL, and the app automatically downloads the video, transcribes the audio with OpenAI Whisper, and generates an AI-powered breakdown of why the ad works using Google Gemini.
+---
 
-Also includes vaults for saving AI-generated images with prompts and curating interesting tweets.
+## How the AI Breakdown Pipeline Works
+
+```mermaid
+flowchart LR
+    URL["Paste X.com Ad URL(s)"] --> FETCH["Fetch Video via FXTwitter API"]
+    FETCH --> WHISPER["OpenAI Whisper<br/>Full Audio Transcript"]
+    WHISPER --> GEMINI["Google Gemini 2.0 Flash<br/>Hooks, Tactics & Shot Breakdown"]
+    GEMINI --> STORE["Store Video & JSON<br/>(Cloudflare R2/D1 or Postgres)"]
+    STORE --> UI["Interactive Vault Player<br/>Click Any Shot to Seek"]
+```
+
+---
 
 ## Features
 
-### Ad Vault
-- **Batch Import** - Paste multiple X.com URLs at once
-- **Auto-Transcription** - OpenAI Whisper transcribes audio
-- **AI Analysis** - Gemini 2.0 generates structured insights:
-  - Catchy titles
-  - Product/vertical classification
-  - Hook identification (text overlay & spoken)
-  - 5-8 advertising tactics breakdown
-  - Key takeaways/lessons
-  - Shot-by-shot analysis with timestamps
-- **Interactive Player** - Seek to specific shots
-- **Tag Organization** - Filter by topics
+### Video Ad Vault
+- **Batch URL Import:** Paste one or multiple X.com video URLs at once.
+- **Automatic Whisper Transcription:** Accurate spoken transcript extracted automatically.
+- **Structured AI Ad Breakdown (Gemini 2.0):**
+  - Catchy title & product/vertical classification
+  - **Hook identification** (both on-screen text overlay & spoken opening hook)
+  - **5–8 direct-response tactics** explaining *why* the ad converts
+  - Actionable key takeaways & lessons
+  - **Timestamped shot-by-shot breakdown** linked to an interactive video player (click any shot to jump directly to that frame)
+- **Tag & Vertical Filtering:** Search and slice your swipe file by niche, hook type, or tactic.
 
-### Image Vault
-- Store AI-generated images with prompts
-- Reusable prompt library
-- Tag-based filtering
-- Image download
+### Image Vault & Tweet Vault
+- **Image Vault:** Store AI-generated ad concepts paired with their exact prompts, filter by tags, and download assets.
+- **Tweet Vault:** Save, tag, search, and organize winning copywriting/marketing tweets by URL.
 
-### Tweet Vault
-- Save tweets by URL
-- Tag organization
-- Search and filter
+---
 
 ## Tech Stack
 
-| Category | Technology |
-|----------|------------|
-| Frontend | React 19, Vite 7, Tailwind CSS 4 |
-| Backend | Cloudflare Workers |
-| Database | Cloudflare D1 (SQLite) |
-| Storage | Cloudflare R2 |
-| AI | OpenAI Whisper, Google Gemini 2.0 Flash |
-| Data Source | FXTwitter API |
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19, Vite 7, Tailwind CSS 4 |
+| **Backend** | Node.js / Express (`server.js`) & Cloudflare Workers (`functions/`) |
+| **Database** | PostgreSQL (`pg`) or Cloudflare D1 (SQLite) |
+| **Media Storage** | Cloudflare R2 |
+| **AI Pipeline** | OpenAI Whisper + Google Gemini 2.0 Flash |
+| **Media Fetch** | FXTwitter API |
 
-## Getting Started
+---
+
+## Walkthrough: Local Setup & Deployment
 
 ### Prerequisites
+- **Node.js 20+**
+- **OpenAI API key** (`OPENAI_API_KEY`)
+- **Google Gemini API key** (`GEMINI_API_KEY`)
+- *(Optional)* Cloudflare account (Workers/Pages/D1/R2) or Railway account (Postgres)
 
-- Node.js 18+
-- Cloudflare account
-- OpenAI API key
-- Google Gemini API key
-
-### Installation
+### 1. Clone & install dependencies
 
 ```bash
-# Clone the repository
 git clone https://github.com/coleschaffer/Vault.git
 cd Vault
-
-# Install dependencies
 npm install
 cd app && npm install && cd ..
 ```
 
-### Development
+### 2. Configure environment variables
 
-```bash
-# Start Wrangler dev server (API)
-wrangler dev
-# Runs on http://localhost:8788
-
-# In another terminal, start React frontend
-cd app && npm run dev
-# Runs on http://localhost:5173
-```
-
-### Deployment
-
-```bash
-# Create D1 database
-wrangler d1 create ad-vault-db
-
-# Create R2 bucket
-wrangler r2 bucket create ad-vault-storage
-
-# Run database schema
-wrangler d1 execute ad-vault-db --file=./workers/schema.sql
-
-# Set API secrets
-wrangler secret put OPENAI_API_KEY
-wrangler secret put GEMINI_API_KEY
-
-# Deploy
-wrangler deploy
-
-# Deploy frontend
-cd app && npm run build
-wrangler pages deploy dist --project-name=ad-vault
-```
-
-## Project Structure
-
-```
-Vault/
-├── app/                          # React frontend
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── AdCard.jsx       # Ad display with analysis
-│   │   │   ├── AddAdForm.jsx    # URL import
-│   │   │   ├── ImageVault.jsx   # Image grid
-│   │   │   ├── TweetVault.jsx   # Tweet grid
-│   │   │   └── ShotBreakdown.jsx # Shot analysis
-│   │   ├── hooks/
-│   │   │   └── useData.js       # Data fetching
-│   │   └── services/
-│   │       └── api.js           # API client
-│   └── vite.config.js
-├── functions/                    # Cloudflare Worker endpoints
-│   └── api/
-│       ├── ads.js               # GET/POST ads
-│       ├── process-ad.js       # Download & analyze
-│       ├── images.js           # Image operations
-│       └── tweets.js           # Tweet operations
-├── lib/                         # Shared utilities
-│   ├── adProcessor.js          # Processing pipeline
-│   ├── storage.js              # R2 uploads
-│   └── whisper.js              # Transcription
-├── workers/
-│   └── schema.sql              # Database schema
-├── wrangler.toml               # Cloudflare config
-└── DEPLOY.md                   # Deployment guide
-```
-
-## Processing Pipeline
-
-1. User pastes X.com URL
-2. Worker fetches video from FXTwitter API
-3. Whisper transcribes audio
-4. Gemini analyzes and generates structured JSON:
-   - Title, product, vertical
-   - Hooks (text + spoken)
-   - Tactics breakdown
-   - Key takeaways
-   - Shot-by-shot with timestamps
-5. Video stored in R2, data in D1
-6. Frontend displays rich analysis
-
-## Configuration
-
-### Environment Variables
+Copy `.env.example` to `.env` and add your keys:
 
 ```env
 OPENAI_API_KEY=your_openai_key
 GEMINI_API_KEY=your_gemini_key
 ```
 
-### Wrangler Config
+### 3. Run locally
 
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "ad-vault-db"
+```bash
+# Terminal 1: Start API server (Cloudflare Wrangler or Express)
+wrangler dev          # http://localhost:8788
+# (or: npm run dev)
 
-[[r2_buckets]]
-binding = "STORAGE"
-bucket_name = "ad-vault-storage"
+# Terminal 2: Start React frontend
+cd app && npm run dev # http://localhost:5173
 ```
+
+### 4. Deploy to Cloudflare (Pages + Workers + D1 + R2)
+
+See [DEPLOY.md](DEPLOY.md) for the full guide, or run:
+
+```bash
+wrangler d1 create ad-vault-db
+wrangler r2 bucket create ad-vault-storage
+wrangler d1 execute ad-vault-db --file=./workers/schema.sql
+
+wrangler secret put OPENAI_API_KEY
+wrangler secret put GEMINI_API_KEY
+
+wrangler deploy
+cd app && npm run build && wrangler pages deploy dist --project-name=ad-vault
+```
+
+*(Also includes `railway.toml`, `nixpacks.toml`, and `Procfile` for one-click Railway deployment with PostgreSQL.)*
+
+---
+
+## Project Structure
+
+```text
+Vault/
+├── app/                   # React 19 + Vite 7 + Tailwind 4 frontend
+│   └── src/
+│       ├── components/    # AdCard, AddAdForm, ShotBreakdown, ImageVault, TweetVault
+│       ├── hooks/         # Data fetching hooks
+│       └── services/      # API client
+├── lib/                   # Ad processing pipeline, Whisper transcription & storage utilities
+├── DEPLOY.md              # Step-by-step Cloudflare deployment guide
+├── railway.toml           # Railway deployment config
+└── package.json
+```
+
+---
 
 ## Database Schema
 
-- **ads** - Video ads with metadata, transcripts, analysis
-- **ad_tactics** - Tactics per ad (1-to-many)
-- **ad_shots** - Shot breakdown per ad (1-to-many)
-- **images** - AI images with prompts
-- **tweets** - Saved tweet URLs with tags
-
-## Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | Build for production |
-| `npm run scrape` | Scrape X.com data |
-| `npm run transcribe` | Local transcription |
+- **`ads`** — Video ads with metadata, transcripts, and structured Gemini analysis
+- **`ad_tactics`** — Extracted direct-response tactics per ad (1-to-many)
+- **`ad_shots`** — Timestamped shot-by-shot breakdown per ad (1-to-many)
+- **`images`** — Saved AI-generated images paired with reusable prompts
+- **`tweets`** — Curated tweet URLs with tags
 
 ## License
 
